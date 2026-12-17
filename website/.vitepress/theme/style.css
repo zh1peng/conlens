@@ -145,6 +145,104 @@
   border-radius: 12px;
 }
 
+.conlens-home .content-container,
+.conlens-workflow .content-container {
+  max-width: 980px;
+  container-type: inline-size;
+}
+
+.conlens-home .VPDoc {
+  padding-top: 24px;
+}
+
+.conlens-home .vp-doc .conlens-doc-logo {
+  width: 136px;
+  margin-bottom: 12px;
+}
+
+.conlens-home .vp-doc h1 {
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
+}
+
+.home-intro {
+  max-width: 740px;
+  margin: 0 auto 28px;
+  text-align: center;
+}
+
+.home-intro p:first-child {
+  text-wrap: balance;
+}
+
+.home-intro p:last-child {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.home-intro p:last-child a {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  padding: 6px 18px;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.home-intro p:last-child a:first-child {
+  background: var(--vp-button-brand-bg);
+  color: white;
+}
+
+.home-intro p:last-child a:hover {
+  border-color: var(--vp-c-brand-2);
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.workflow-overview img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+
+.workflow-overview figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 10px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.workflow-stages,
+.workflow-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.workflow-stages h2 {
+  grid-row: 1;
+  margin-top: 24px;
+  border: 0;
+  padding-top: 0;
+  font-size: 17px;
+  letter-spacing: 0;
+}
+
+.workflow-stages p {
+  margin: 8px 0 0;
+}
+
+@container (max-width: 730px) {
+  .workflow-stages,
+  .workflow-inputs {
+    display: block;
+  }
+}
+
 @media (max-width: 560px) {
   .vp-doc table {
     display: block;

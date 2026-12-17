@@ -50,9 +50,9 @@ print(filtered.to_frame()["status"].unique())          # ['filtered']
 
 在标准模式下，如果累积曲线的正负极值离零同样远，ES = 0，leading edge 为空。此时即使已完成检验，NES 也会留空，P 值为 1。详见[置换与零模型](/guide/inference)。
 
-## 查看 leading edge 中的连接
+## 查看 leading edge 中的连接 {#leading-network}
 
-以组间对比的 `A--A` 为例，`build_leading_network` 提取与富集方向和曲线极值对应的连接。`network.edges` 列出各条连接，`network.nodes` 列出相关脑区。
+在[流程图第 5 步](/guide/introduction#leading-edge)中，一个显著的网络对可以进一步展开为具体的脑区连接。以组间对比的 `A--A` 为例，`build_leading_network` 从结果中提取 6 条连接及其涉及的 4 个脑区。可分别在 `network.edges` 和 `network.nodes` 中查看。
 
 ```python
 from conlens import build_leading_network

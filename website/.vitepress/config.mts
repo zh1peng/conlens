@@ -27,13 +27,14 @@ export default defineConfig({
       lang: 'zh-CN',
       title: 'ConLens',
       titleTemplate: ':title · ConLens',
-      description: '使用 ConLens 分析脑网络内和网络间的连接富集，查看相关连接，并通过受试者重抽样评估结果的稳定性。',
+      description: '用 ConLens 分析脑连接组。从个体连接矩阵和表型出发，检验脑网络内或网络间的连接是否富集，并定位对富集贡献最大的连接。',
       themeConfig: {
         logo: '/conlens-mark.svg',
         siteTitle: 'ConLens',
         nav: [
+          { text: '分析流程', link: '/guide/introduction' },
           { text: '快速入门', link: '/guide/quick-start' },
-          { text: '教程', link: '/tutorials/design-and-contrasts' },
+          { text: '数据准备', link: '/guide/data-and-sets' },
           { text: '可视化', link: '/tutorials/visualization' },
           { text: '解读结果', link: '/guide/interpretation' },
           { text: 'API', link: '/reference/api' },
@@ -43,29 +44,34 @@ export default defineConfig({
             text: '入门',
             items: [
               { text: 'ConLens 简介', link: '/' },
-              { text: 'LENS 的基本原理', link: '/guide/introduction' },
+              { text: '图解 LENS 分析流程', link: '/guide/introduction' },
               { text: '安装', link: '/guide/installation' },
               { text: '从模拟数据开始', link: '/guide/quick-start' },
             ],
           },
           {
-            text: '分析指南',
+            text: '从个体数据开始',
             items: [
               { text: '准备数据与边集合', link: '/guide/data-and-sets' },
+              { text: '按脑区注释定义边集合', link: '/tutorials/map-based-edge-sets' },
+              { text: '设计矩阵与统计对比', link: '/tutorials/design-and-contrasts' },
               { text: '置换与零模型', link: '/guide/inference' },
-              { text: '查看结果表与连接网络', link: '/guide/results' },
-              { text: '解读与报告结果', link: '/guide/interpretation' },
             ],
           },
           {
-            text: '分析教程',
+            text: '从逐边统计量开始',
             items: [
-              { text: '按脑区注释定义边集合', link: '/tutorials/map-based-edge-sets' },
-              { text: '设计矩阵与统计对比', link: '/tutorials/design-and-contrasts' },
-              { text: '用重抽样评估稳定性', link: '/tutorials/stability' },
               { text: '分析已有的逐边统计量', link: '/tutorials/edge-statistics' },
               { text: '导入外部置换结果', link: '/tutorials/external-effects' },
+            ],
+          },
+          {
+            text: '结果与报告',
+            items: [
+              { text: '查看结果表与连接网络', link: '/guide/results' },
               { text: '可视化', link: '/tutorials/visualization' },
+              { text: '用重抽样评估稳定性', link: '/tutorials/stability' },
+              { text: '解读与报告结果', link: '/guide/interpretation' },
             ],
           },
           {
