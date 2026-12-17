@@ -1,8 +1,10 @@
-# 分析已有观测统计量
+# 分析已有的逐边统计量
 
-只有完整观测边统计量时，可以描述集合富集及其连接位置。表中需要全部预定有效边，而不是仅逐边显著的边。`statistic` 应有正负方向，节点顺序与集合成员必须一致。
+如果手头只有逐边分析的结果表，可以直接计算富集分数（ES）并找出 leading edge。表中应包含预先确定的全部有效连接。只保留显著连接会改变排序，无法据此分析原来的边集合。
 
-## 最小可运行的描述性分析
+## 从一张边表开始
+
+下面的表有 4 个节点和 6 条无向边。`node1` 和 `node2` 记录端点，`statistic` 是连接强度与年龄的偏相关系数。`target` 包含与节点 0 相连的 3 条边。
 
 ```python
 import pandas as pd
@@ -24,13 +26,19 @@ print(descriptive.metadata["inference_status"])  # descriptive
 print(descriptive.to_frame()["q_value"].isna().all())  # True
 ```
 
-这里 min_size=1 是为了展示仅含 3 条边的教学集合；软件默认 min_size=5。实际分析应预先设定大小规则，max_size 默认不设上限。没有 P/q 是尚未进行推断，不是统计上不显著。
+`target` 的 3 条边恰好排在前 3 位，因此 ES = 1。可以用 `descriptive.get("target").leading_edge_ids` 查看对应的边 ID。
 
-## 显著性需要适当零分布
+本例把 `min_size` 从默认的 5 改为 1，使这个小集合能够参加分析。`max_size=None` 表示不设上限。正式分析时应事先确定集合大小范围。
 
-有外部模型和符合设计的重采样结果时，优先使用[外部零分布接口](/tutorials/external-effects)。ConLens 不会从一列观测统计量恢复受试者依赖结构。
+## 为什么没有 P 值
 
-边标签置换随机打乱边统计量与边身份，要求这一标签随机化零模型符合科学问题。它不保留共享节点、空间、拓扑与跨边协方差，不能替代受试者残差置换。明确选择这个模型后，才执行：
+上面的调用只提供了观测统计量，`inference_status` 为 `descriptive`。P 值、校正后 P 值和 NES 留空，表示尚未检验显著性。
+
+如果有外部模型生成的置换统计量，可以[导入置换结果](/tutorials/external-effects)。一张观测统计量表无法还原受试者之间的依赖关系。
+
+## 何时可以置换边标签
+
+如果研究问题是“把这些统计量随机分配给各条边，这个集合还会出现同样强的富集吗”，可以在边标签可交换的前提下使用 `lens_edge_permute`。
 
 ```python
 from conlens import lens_edge_permute
@@ -42,4 +50,4 @@ fit = lens_enrich(
 )
 ```
 
-结果应注明“边标签随机化下的富集”，不要将其称为受试者层面重现检验。评分尾部的定义见[推断说明](/guide/inference)。
+报告时应明确注明使用了边标签置换。它会打乱共享节点、空间位置和拓扑结构所对应的关联，不能用来代替[受试者残差置换](/guide/inference)。

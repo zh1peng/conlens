@@ -5,6 +5,7 @@ const siteUrl = 'https://zh1peng.github.io/conlens/'
 
 export default defineConfig({
   base: '/conlens/',
+  srcExclude: ['README.md', 'guide/validation.md', 'generated/calibration-results.md'],
   cleanUrls: true,
   lastUpdated: true,
   appearance: true,
@@ -26,44 +27,44 @@ export default defineConfig({
       lang: 'zh-CN',
       title: 'ConLens',
       titleTemplate: ':title · ConLens',
-      description: '检验预定义连接集合的富集，定位形成富集的连接，并评估抽样稳定性',
+      description: '使用 ConLens 分析脑网络内和网络间的连接富集，查看相关连接，并通过受试者重抽样评估结果的稳定性。',
       themeConfig: {
         logo: '/conlens-mark.svg',
         siteTitle: 'ConLens',
         nav: [
-          { text: '开始', link: '/guide/introduction' },
+          { text: '快速入门', link: '/guide/quick-start' },
           { text: '教程', link: '/tutorials/design-and-contrasts' },
-          { text: '绘图', link: '/tutorials/visualization' },
-          { text: '结果解释', link: '/guide/interpretation' },
+          { text: '可视化', link: '/tutorials/visualization' },
+          { text: '解读结果', link: '/guide/interpretation' },
           { text: 'API', link: '/reference/api' },
         ],
         sidebar: [
           {
-            text: '从这里开始',
+            text: '入门',
             items: [
-              { text: '软件包概览', link: '/' },
-              { text: 'LENS 适合回答什么问题', link: '/guide/introduction' },
+              { text: 'ConLens 简介', link: '/' },
+              { text: 'LENS 的基本原理', link: '/guide/introduction' },
               { text: '安装', link: '/guide/installation' },
-              { text: '运行第一个分析', link: '/guide/quick-start' },
+              { text: '从模拟数据开始', link: '/guide/quick-start' },
             ],
           },
           {
-            text: '概念、推断与解释',
+            text: '分析指南',
             items: [
               { text: '准备数据与边集合', link: '/guide/data-and-sets' },
               { text: '置换与零模型', link: '/guide/inference' },
-              { text: '结果与 leading edge', link: '/guide/results' },
-              { text: '如何解释结果', link: '/guide/interpretation' },
+              { text: '查看结果表与连接网络', link: '/guide/results' },
+              { text: '解读与报告结果', link: '/guide/interpretation' },
             ],
           },
           {
             text: '分析教程',
             items: [
-              { text: '根据脑区注释构建边集合', link: '/tutorials/map-based-edge-sets' },
-              { text: '设计矩阵、统计对比与效应量', link: '/tutorials/design-and-contrasts' },
-              { text: 'Bootstrap 稳定性', link: '/tutorials/stability' },
-              { text: '分析已有观测统计量', link: '/tutorials/edge-statistics' },
-              { text: '导入外部模型与置换结果', link: '/tutorials/external-effects' },
+              { text: '按脑区注释定义边集合', link: '/tutorials/map-based-edge-sets' },
+              { text: '设计矩阵与统计对比', link: '/tutorials/design-and-contrasts' },
+              { text: '用重抽样评估稳定性', link: '/tutorials/stability' },
+              { text: '分析已有的逐边统计量', link: '/tutorials/edge-statistics' },
+              { text: '导入外部置换结果', link: '/tutorials/external-effects' },
               { text: '可视化', link: '/tutorials/visualization' },
             ],
           },
@@ -72,7 +73,6 @@ export default defineConfig({
             items: [
               { text: 'Python API', link: '/reference/api' },
               { text: '命令行工具', link: '/reference/cli' },
-              { text: '验证记录与适用范围', link: '/guide/validation' },
             ],
           },
         ],
@@ -90,7 +90,7 @@ export default defineConfig({
         search: { provider: 'local' },
         socialLinks: [{ icon: 'github', link: repository }],
         footer: {
-          message: '以 MIT 许可证发布 · 文档以中文为主，英文版持续完善中',
+          message: 'ConLens 采用 MIT 许可证。',
           copyright: 'Copyright © ConLens contributors',
         },
       },

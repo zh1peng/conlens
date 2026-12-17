@@ -1,25 +1,30 @@
-# 结果表与连接定位
+# 查看结果表与连接网络
 
-先确认集合是否进入检验，再看校正后的 P 值、ES/NES 方向与 leading-edge 大小。承接[快速开始](/guide/quick-start)：
+[首次分析](/guide/quick-start)中的 `fit` 包含组间差异和年龄关联两个对比。`fit.to_frame()` 将它们合并为一张表，每行对应一个对比下的一个边集合。
 
 ```python
-table = example["fit"].to_frame()
+from examples.teaching_workflow import first_analysis
+
+example = first_analysis()
+fit = example["fit"]
+table = fit.to_frame()
 print(table[["contrast_name", "set_name", "status", "ES", "NES", "p_value", "q_value"]])
+print(fit["age"].metadata["inference_status"])  # complete
 ```
 
-## 区分结果状态
+## 哪些集合参加了检验
 
-| 状态 | 识别方法 | 允许的解释 |
+先看每行的 `status`，再看该对比的 `metadata["inference_status"]`。前者说明集合能否参与检验，后者说明分析是否使用了零分布。
+
+| `status` | 含义 | 如何处理 |
 | --- | --- | --- |
-| 完成推断且显著 | status=ok、inference_status=complete，q 达到预设阈值 | 在所设零模型及检验家族下集合富集显著 |
-| 完成推断但不显著 | 同上，但 q 未达到阈值 | 未获得足够的集合富集证据 |
-| 大小过滤 | status=filtered，warnings 写明有效大小和边界 | 集合未进入检验，不能写成“不显著” |
-| 集合无效 | status=invalid，例如空集或整个边范围 | 不具备当前评分定义所需的集合背景 |
-| 描述性分析 | inference_status=descriptive，P/q/NES 为空 | 可描述 ES 和 leading edge，没有推断性显著性 |
+| `ok` | 集合可以评分，大小符合要求 | 查看 `inference_status` |
+| `filtered` | 集合太小或太大，未参加检验 | 对照 `warnings` 检查有效边数和大小限制 |
+| `invalid` | 无法计算 ES，例如集合为空或包含全部候选边 | 核对集合定义和候选边范围 |
 
-`inference_status` 位于单对比结果的 metadata 中，`status` 位于每个集合结果中。即使 status=ok，也要区分完成推断与描述性分析。
+对于 `ok` 的集合，`complete` 表示已完成置换检验，可以将 `q_value` 与预设阈值比较。`descriptive` 表示只计算了描述性结果，P 值、校正后 P 值和 NES 均为空。
 
-以下直接使用同一可执行示例，生成描述性结果和过滤结果：
+例如，下面第一次调用没有提供置换结果。第二次调用把最小集合大小设为 17，而示例中最大的集合只有 16 条边，因此所有集合都被过滤。两种情况下都不能把空白的 `q_value` 写成“未达到显著性阈值”。
 
 ```python
 from conlens import lens_enrich
@@ -31,18 +36,23 @@ print(descriptive.to_frame()["q_value"].isna().all())  # True
 print(filtered.to_frame()["status"].unique())          # ['filtered']
 ```
 
-标准模式的 ES=0 表示方向不明确；完成推断时 P=1、NES 为空。它与没有提供零分布不同。
+## 结果表中的常用字段
 
-## 关键列
+| 字段 | 含义 |
+| --- | --- |
+| `ES`、`NES` | 富集分数及其标准化取值，正负号表示富集方向 |
+| `p_value`、`q_value` | 经验 P 值和同一次分析中经 BH 校正的 P 值 |
+| `peak_rank` | 累积曲线达到所选极值时的排名 |
+| `leading_edge_size` | 属于 leading edge 的边数 |
+| `n_null_positive`、`n_null_negative`、`n_null_zero` | 置换 ES 大于零、小于零、等于零的次数 |
+| `n_null_tail`、`minimum_resolvable_p` | 实际用于检验的置换次数及可分辨的最小 P 值 |
+| `normalization_status` | 标准化是否成功，或 NES 留空的原因 |
 
-- ES/NES：原始富集分数与零分布归一化分数；表示相对排序方向。
-- q_value：一次调用内全部纳入对比与集合联合 BH 后的 P 值。
-- leading_edge_size：形成该次 ES 极值的连接数量，非逐边显著连接数。
-- n_null_positive / negative / zero：严格正、严格负和零 ES 的互斥计数。
-- n_null_tail、minimum_resolvable_p：实际检验尾部数量和可分辨的最小 P。
-- normalization_status：NES 是否有可解释的归一化尺度。
+在标准模式下，如果累积曲线的正负极值离零同样远，ES = 0，leading edge 为空。此时即使已完成检验，NES 也会留空，P 值为 1。详见[置换与零模型](/guide/inference)。
 
-## 查看与保存连接网络
+## 查看 leading edge 中的连接
+
+以组间对比的 `A--A` 为例，`build_leading_network` 提取与富集方向和曲线极值对应的连接。`network.edges` 列出各条连接，`network.nodes` 列出相关脑区。
 
 ```python
 from conlens import build_leading_network
@@ -54,6 +64,6 @@ print(network.nodes)
 example["fit"].save("conlens-result.json")
 ```
 
-Leading edge 定位形成当前富集的集合成员，不是另一次逐边检验。没有显著集合时，若展示描述性网络，应明确标注。下一步阅读[如何解释和报告结果](/guide/interpretation)。
+`save` 保存的是两个对比的完整分析结果。可用 `GLMResult.load("conlens-result.json")` 重新载入。单个对比的 `null_scores` 保留了每次置换中各受检集合的 ES，可用于[绘制零分布](/tutorials/visualization)。
 
-对象层次与序列化方法见 [API](/reference/api)；`null_scores` 保留集合层面的零分布，供核对推断和绘图。
+展示网络时，请同时报告集合的检验结果。如果只做了描述性分析，应在图注中说明。有关表述示例，见[解读与报告结果](/guide/interpretation)。

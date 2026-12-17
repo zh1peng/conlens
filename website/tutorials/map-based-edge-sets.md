@@ -1,25 +1,20 @@
-# 根据脑区注释构建边集合
+# 按脑区注释定义边集合
 
-ConLens 自 2.2.0 起提供三种 map-based builder。它们回答的是三个不同问题：
+同一份 PET 数据可以用来定义不同的边集合。例如，两个脑区的 D1 受体注释值可能都很低，却十分接近。如果研究的是高值脑区之间的连接，这条边不会入选。如果研究的是注释值相近的脑区之间的连接，它就可能入选。
 
-| 研究问题 | API | 先选择什么 |
-| --- | --- | --- |
-| 哪些边连接高值或低值节点？ | `make_node_value_sets` | 节点 |
-| 哪些边的两个端点在单个 map 上最接近或相差最远？ | `make_node_distance_sets` | 边 |
-| 哪些边的两个端点具有相似或不同的多 map profile？ | `make_profile_similarity_sets` | 边 |
+| 研究问题 | 函数 |
+| --- | --- |
+| 哪些边连接 D1 注释值最高的脑区？ | `make_node_value_sets` |
+| 哪些边两端的 D1 注释值最接近？ | `make_node_distance_sets` |
+| 哪些边两端的多种受体分布最相似？ | `make_profile_similarity_sets` |
 
-PET abundance 的 top-10% / top-20% 定义属于第一种。后两种方法并不先把节点分成“选中”和
-“未选中”，而是直接给 edge universe 中的每条边计算分数。
+`fraction` 指选取的**脑区比例**，`edge_fraction` 指选取的**候选边比例**。在 200 个脑区中选出前 20% 的脑区，再取它们之间的全部无向连接，共有 780 条边。若直接选全部 19,900 条候选边的 20%，则有 3,980 条。
 
-::: tip 先区分两个 fraction
-`fraction` 是要保留的**节点比例**；`edge_fraction` 是要保留的**候选边比例**。两者不能互换。
-:::
+## 准备注释数据和候选边
 
-## 共同准备：maps 与 edge universe
+### 读取与图谱对齐的注释
 
-### 加载 atlas-aligned maps
-
-下面用 REACT-inspired PET resource 和 Schaefer200 演示：
+示例使用 Schaefer 200 分区图谱和 `pet/receptor-react` 资源。以下代码假定本地已有资源库。请将 `source` 改为包含 `registry.json` 的目录。
 
 ```python
 from conlens import load_maps
@@ -31,37 +26,30 @@ pet_maps = load_maps(
 )
 ```
 
-`source` 可以是本地 resource repository，也可以是兼容的 HTTP(S) 地址。省略它时使用 ConLens
-默认 resource repository；使用 GitHub branch 或 tag 时，loader 会先解析到具体 commit SHA，
-再把它写入 provenance。
+如果暂时没有 PET 数据，可先运行[模拟示例](/guide/quick-start)。其中的 `advanced_analysis()` 使用模拟注释，从 8 个节点中选出数值最高的 4 个，再提取它们之间的 6 条边。
 
-加载过程会验证 resource manifest、文件 checksum、atlas 节点数与节点顺序，以及 map 名称和顺序。
-返回的 `NodeMaps` 包含：
+`load_maps` 会核对资源清单、文件校验和、图谱节点数、节点顺序以及注释列的名称和顺序。返回的 `NodeMaps` 对象可以按注释名称读取。
 
 ```python
-pet_maps.data       # index 是 node_id，columns 是 map 名称
-pet_maps.nodes      # 与 data 顺序一致的 atlas 节点表
-pet_maps.map_info   # 每个 map 的元信息
-pet_maps.info       # resource、atlas、checksum、source 等 provenance
-pet_maps.names      # map 名称列表
-pet_maps["D1"]      # 名为 D1 的 pandas Series
+pet_maps.data       # 行索引为节点 ID，每列是一项注释
+pet_maps.nodes      # 与数据行顺序一致的图谱节点表
+pet_maps.map_info   # 各项注释的说明
+pet_maps.info       # 资源版本、图谱、校验和及来源
+pet_maps.names      # 注释名称列表
+pet_maps["D1"]      # 以节点 ID 为索引的 pandas Series
 ```
 
-loader 只读取并校验 resource 中已经准备好的数值，不会再次 z-score 或 0–1 scale。是否以及如何
-预处理 PET maps，应由 resource 的方法与 provenance 说明，而不是由 edge-set builder 隐式决定。
+::: details 示例中的 PET 注释是如何得到的
+`pet/receptor-react` 从 neuromaps 的 43 条注释记录中去除同一数据集的重复空间表示。若同时有 MNI152 和 fsaverage 版本，优先保留 fsaverage。仅有 MNI152 版本的图会投影到 fsaverage 10k 表面。
 
-本例 `pet/receptor-react` 的 resource 定义为：从冻结的 43 条 neuromaps annotation inventory
-开始，把同一数据集的 MNI152 与 fsaverage 表示视为重复空间表示并优先保留 fsaverage；将
-MNI-only maps 投影到 fsaverage 10k；把 vertex 负值截断为 0；分区到目标 atlas；在每个 atlas
-resolution 内把每张独立研究图分别 min-max scale 到 [0, 1]；最后按报告的研究样本量，在同一
-biological target 内加权平均。筛选后共有 37 张独立研究图，聚合为 19 个 receptor / transporter
-targets，聚合后不再做第二次 scaling。这个流程属于 resource 的科学定义，并不是
-`make_node_value_sets` 的隐式行为。
+保留的 37 张研究图在顶点层面将负值截为零，再按脑区取均值。对于每种图谱分辨率，先将每张研究图分别缩放到 [0, 1]，再按各研究报告的样本量加权平均，得到 19 种受体或转运体的注释。汇总后不再缩放。
 
-### 建立候选边空间
+这些步骤在制作资源时已经完成。`load_maps` 直接读取处理好的数值。使用其他资源时，请查阅相应的数据来源和预处理说明。
+:::
 
-所有 builder 都只从传入的 `edges` 中选择成员。若研究问题允许 atlas 中任意两个节点成边，可建立
-完整无向、无自连接的 edge universe：
+### 确定哪些边可以入选
+
+若任意两个不同的脑区都可以相连，可用下面的代码列出所有无向边。零矩阵只用于生成端点和边 ID，其中的零值不参与注释排序。
 
 ```python
 import numpy as np
@@ -78,23 +66,13 @@ edges = matrix_to_edges(
 )
 ```
 
-这里的零矩阵只用于定义“哪些边可能进入集合”，数值 0 不参与 map-based selection。对于完整无向
-图，候选边数为 $N(N-1)/2$：
+如果分析的是稀疏结构连接组，应直接传入预先确定的边表。表中需要 `node1`、`node2` 和唯一的 `edge_id`，每个端点都必须能在注释表的节点索引中找到。三种方法都只从这张表中选边，不会补齐缺少的连接。
 
-| Atlas | 节点数 | 候选边数 |
-| --- | ---: | ---: |
-| DK68 | 68 | 2,278 |
-| Schaefer100 | 100 | 4,950 |
-| Schaefer200 | 200 | 19,900 |
-| Schaefer300 | 300 | 44,850 |
+## 按脑区注释值选边
 
-也可以传入稀疏 structural connectome 或其他预先限定的 edge table。此时 builder 只会保留实际存在
-的边，不会把不存在的边补成完整图。`edges` 中至少要有 `node1`、`node2` 和唯一的 `edge_id`，且
-所有端点必须出现在 maps 的 node index 中。
+### 选取排名前 20% 的脑区
 
-## 方法一：从高值或低值节点构建集合
-
-### PET top-20% 完整例子
+下面的代码将脑区按每项 PET 注释值从高到低排列，再提取排名前 20% 的脑区之间的连接。
 
 ```python
 from conlens import make_node_value_sets
@@ -109,16 +87,15 @@ pet_top20 = make_node_value_sets(
 )
 ```
 
-一次调用会对每个 PET map 分别排序、选择节点并创建一个 edge set。因此 19 个 maps 会返回 19 个
-集合；不同集合可能重叠，检验结果也可能相关，而不是合并为一个集合：
+19 项注释会得到 19 个集合。每个集合都有自己的成员列表，不同集合之间可能共享连接。
 
 ```python
 pet_top20.names
-pet_top20["D1"]       # D1 集合中的 edge IDs
-len(pet_top20["D1"])  # Schaefer200 完整无向 universe 中为 780
+pet_top20["D1"]       # D1 集合中的边 ID
+len(pet_top20["D1"])  # 40 个脑区之间有 780 条无向边
 ```
 
-Top-10% 只需修改节点比例：
+若只取前 10%，把 `fraction` 改为 `0.10` 即可。省略 `map_names` 时，函数会处理所有注释列。
 
 ```python
 pet_top10 = make_node_value_sets(
@@ -130,88 +107,46 @@ pet_top10 = make_node_value_sets(
 )
 ```
 
-### 如何选择节点
+### 按比例、数量或阈值选择脑区
 
-`keep` 决定排序方向：
+`keep="highest"` 从高值开始选，`keep="lowest"` 从低值开始选。以下三项参数只能指定一项。
 
-- `"highest"`：选择值最高的节点；
-- `"lowest"`：选择值最低的节点。
-
-必须在以下三种选法中提供且只提供一种：
-
-| 参数 | 含义 | 例子 |
+| 参数 | 选择规则 | 示例 |
 | --- | --- | --- |
-| `fraction` | 保留有效节点的一定比例，数量用 `ceil` 向上取整 | `fraction=0.20` |
-| `n_nodes` | 保留固定数量的节点 | `n_nodes=40` |
-| `cutoff` | 按注释值的指定阈值选择脑区 | `cutoff=0.75` |
+| `fraction` | 按注释值有效的脑区数计算比例，数量向上取整 | `fraction=0.20` |
+| `n_nodes` | 选取固定数量的脑区 | `n_nodes=40` |
+| `cutoff` | 选取达到阈值的所有脑区 | `cutoff=0.75` |
 
-使用 `cutoff` 时，`keep="highest"` 保留 $x_i\ge c$，`keep="lowest"` 保留
-$x_i\le c$。Fraction 或固定数量在边界出现并列时，按 map 中固定的 atlas node order
-按预先固定的节点顺序选择；cutoff 则会保留所有满足阈值的节点，因此可能保留整个并列组。
+按比例或数量选择时，若分界处有并列值，按图谱中的节点顺序选取。按阈值选择时，`highest` 保留 $x_i\ge c$ 的脑区，`lowest` 保留 $x_i\le c$ 的脑区，所有等于阈值的脑区都会入选。
 
-`map_names` 控制要处理哪些 columns；省略时处理全部 maps。`name_prefix="pet-top20"` 可把返回的
-集合命名为 `pet-top20:D1` 等，适合同时保存多个定义。
+可用 `map_names=["D1"]` 只分析 D1。比较多个阈值时，设置 `name_prefix="pet-top20"` 可将集合命名为 `pet-top20:D1`，方便区分。
 
-`missing="raise"` 是默认值，遇到缺失 map value 会报错。`missing="omit"` 会把缺失节点排除在
-排序与 node selection 之外；`fraction` 的分母也只计算有效节点。要注意，这不会从 edge universe
-中删除该节点：在 `within` 定义中，缺失节点相关边自然不会入选；在 `touching` 或 `between`
-定义中，selected-to-missing edge 仍可能满足端点规则。若研究设计要求彻底排除缺失节点，应先过滤
-edge universe。
+### 用 `connect` 指定端点关系
 
-### `connect` 到底控制什么
+假设有 A、B、C、D 四个脑区，选中了 A 和 B。此时 A–B 连接两个入选脑区，A–C 只有一个端点入选，C–D 的两个端点都未入选。
 
-先令 $S$ 为选中的节点集合。`connect` 决定一条候选边的端点与 $S$ 具有何种关系时才进入
-edge set：
-
-| `connect` | 端点规则 | 直观含义 |
+| `connect` | 端点规则 | 本例中入选的边 |
 | --- | --- | --- |
-| `"within"` | 两个端点都在 $S$ | 选中节点内部的边 |
-| `"touching"` | 至少一个端点在 $S$ | 所有接触选中节点的边 |
-| `"between"` | 恰好一个端点在 $S$ | 选中与未选中节点之间的边 |
+| `"within"` | 两端都入选 | A–B |
+| `"between"` | 恰好一端入选 | A–C、A–D、B–C、B–D |
+| `"touching"` | 至少一端入选 | A–B 和上述 4 条边 |
 
-例如节点为 `A, B, C, D`，选中的节点为 `A, B`：
+想研究高值脑区内部的连接时，选 `within`。只关心高值脑区与其余脑区之间的连接时，选 `between`。两类连接都要纳入时，选 `touching`。
 
-| 边 | `within` | `touching` | `between` |
-| --- | :---: | :---: | :---: |
-| A–B | ✓ | ✓ |  |
-| A–C、A–D、B–C、B–D |  | ✓ | ✓ |
-| C–D |  |  |  |
+默认的 `missing="raise"` 会在注释值缺失时报错。改为 `missing="omit"` 后，缺失节点不参与脑区排名，也不计入 `fraction` 的分母，但仍在候选边表中。因此，入选节点与缺失节点之间的边仍可能满足 `touching` 或 `between`。如果需要彻底排除这些边，应预先从候选边表中移除，并在后续分析中使用相同的边表。
 
-因此 `touching` 是 `within` 与 `between` 的并集。对于 $N$ 个节点、选中 $k$ 个节点的
-完整无向、无自连接 universe：
+### 核对集合大小
 
-$$
-|E_{within}|=\frac{k(k-1)}{2},\qquad
-|E_{between}|=k(N-k)
-$$
+对于无自连接的完整无向图，设共有 $N$ 个脑区，选中 $k$ 个。`within` 对应 $k(k-1)/2$ 条边，`between` 对应 $k(N-k)$ 条边，`touching` 的边数是两者之和。
 
-$$
-|E_{touching}|=\frac{N(N-1)}{2}-\frac{(N-k)(N-k-1)}{2}
-$$
+| 图谱 | 全部候选边 | 前 10% 的脑区数 / 内部边数 | 前 20% 的脑区数 / 内部边数 |
+| --- | ---: | ---: | ---: |
+| DK68 | 2,278 | 7 / 21 | 14 / 91 |
+| Schaefer100 | 4,950 | 10 / 45 | 20 / 190 |
+| Schaefer200 | 19,900 | 20 / 190 | 40 / 780 |
+| Schaefer300 | 44,850 | 30 / 435 | 60 / 1,770 |
 
-这些公式只适用于完整无向 universe。输入是稀疏、有向或包含 diagonal 的 edge table 时，应直接
-检查返回集合的长度，而不要套用公式。
-
-PET abundance 通常使用 `connect="within"`，因为问题是“高 abundance parcels 彼此之间的
-连接是否富集”。如果问题是“所有与高 abundance parcels 相连的连接”，则 `touching` 更合适；
-如果只关心其向其余 cortex 延伸的边，则使用 `between`。
-
-### PET top-10% / top-20% 的集合大小
-
-在完整无向、无自连接 universe 中，`fraction` 使用 `ceil`，`connect="within"` 时：
-
-| Atlas | 阈值 | 选中节点数 | 每个 map 的边数 |
-| --- | --- | ---: | ---: |
-| DK68 | top 10% | 7 | 21 |
-| DK68 | top 20% | 14 | 91 |
-| Schaefer100 | top 10% | 10 | 45 |
-| Schaefer100 | top 20% | 20 | 190 |
-| Schaefer200 | top 10% | 20 | 190 |
-| Schaefer200 | top 20% | 40 | 780 |
-| Schaefer300 | top 10% | 30 | 435 |
-| Schaefer300 | top 20% | 60 | 1,770 |
-
-建议在正式分析脚本中保留以下可执行检查，核对节点数、边数与集合成员：
+在 Schaefer200 示例中，可以用以下代码核对 D1 集合的大小和端点。
 
 ```python
 assert len(pet_maps.names) == 19
@@ -219,26 +154,24 @@ assert len(edges) == 19_900
 assert pet_top20.info["sets"]["D1"]["selected_nodes"] == 40
 assert len(pet_top20["D1"]) == 780
 
-# 用端点而不是 edge ID 字符串比较新旧定义
+# 按边 ID 查找实际的脑区对
 d1_endpoints = edges.loc[
     edges["edge_id"].isin(pet_top20["D1"]),
     ["node1", "node2"],
 ]
 ```
 
-最后两个断言只适用于 Schaefer200、top-20%、完整无向且无 diagonal 的本例。若输入的是稀疏
-universe，节点数仍为 40，但实际入选边数可能小于 780。
+对于稀疏图、有向图或含自连接的图，请以返回的集合成员为准。例如，在稀疏图中，即使选中相同的 40 个脑区，它们之间的边也可能少于 780 条。
 
-## 方法二：按单个 map 上的 node distance 选边
+## 按一项注释的差值选边
 
-有时问题不是“哪些节点的值高”，而是“一条边两端的 annotation 是否接近”。对于单个 scalar map，
-ConLens 为每条候选边计算绝对差：
+对于每条候选边，计算两端脑区注释值之差的绝对值
 
 $$
-d_{ij}=|x_i-x_j|
+d_{ij}=|x_i-x_j|.
 $$
 
-例如选择 D1 abundance 最接近的 10% edges：
+以下代码按两端 D1 注释值的差距从小到大排列所有边，取前 10%。即使两个脑区的注释值都处于中间水平，只要足够接近，连接它们的边也可能入选。
 
 ```python
 from conlens import make_node_distance_sets
@@ -253,7 +186,7 @@ d1_close = make_node_distance_sets(
 )
 ```
 
-选择相差最远的 edges：
+如果关注的是两个脑区在注释排序中的相对位置，可先将注释值转换为百分位秩。下面按两端的秩差从大到小选取前 10% 的边。
 
 ```python
 d1_far = make_node_distance_sets(
@@ -265,28 +198,20 @@ d1_far = make_node_distance_sets(
 )
 ```
 
-关键参数为：
-
-| 参数 | 可选值与含义 |
+| 参数 | 选择规则 |
 | --- | --- |
-| `keep` | `"closest"` 选择较小距离；`"farthest"` 选择较大距离 |
-| `edge_fraction` | 保留候选边的一定比例，数量用 `ceil` |
-| `cutoff` | 按距离的指定阈值选择边；与 `edge_fraction` 二选一 |
-| `value_scale` | `"raw"` 用原始值；`"rank"` 先转成 percentile rank 再计算差值 |
-| `missing` | `"raise"` 遇到缺失值报错；`"omit"` 排除端点含缺失值的边 |
-| `name` | 覆盖默认集合名 `<map_name>:<keep>` |
+| `keep` | `"closest"` 选差值小的边，`"farthest"` 选差值大的边 |
+| `edge_fraction` | 按可计算差值的候选边数取比例，数量向上取整 |
+| `cutoff` | 与 `edge_fraction` 二选一。`closest` 保留 $d_{ij}\le c$，`farthest` 保留 $d_{ij}\ge c$ |
+| `value_scale` | `"raw"` 比较原值，`"rank"` 比较百分位秩 |
+| `missing` | `"raise"` 遇到缺失值时报错，`"omit"` 跳过任一端缺失的边 |
+| `name` | 指定集合名称，默认由注释名和 `keep` 的值组成，如 `D1:closest` |
 
-用 cutoff 时，`closest` 保留 $d_{ij}\le c$，`farthest` 保留 $d_{ij}\ge c$。
-`value_scale="rank"` 关注节点在 map 中的相对次序，减少原始单位和极端值的影响，但它改变了
-科学定义，不应仅为了得到更多显著结果而切换。
+这种方法直接按边排序，无需指定 `connect`。原值之差和排名之差对应不同的研究问题，应在查看富集结果前确定使用哪一种。
 
-这种方法直接给边打分，所以没有 `connect` 参数。它可以选出两个中等值但彼此非常接近的节点之间
-的边，而这条边不会出现在 top-abundance 的 `within` 集合中。
+## 按多项注释的相似性选边
 
-## 方法三：按多 map node profile 的 similarity 选边
-
-当每个节点都有多个 annotation 时，可把节点 $i$ 表示为 profile
-$\mathbf{x}_i=(x_{i1},\ldots,x_{im})$，再比较每条边两端的 profile：
+把每个脑区的多项注释排成一个向量 $\mathbf{x}_i=(x_{i1},\ldots,x_{im})$，就可以比较两个脑区的整体特征。例如，下面用 19 项 PET 注释计算每对脑区之间的 Pearson 相关系数，保留相关系数排名前 5% 的边。
 
 ```python
 from conlens import make_profile_similarity_sets
@@ -303,69 +228,46 @@ pet_profile = make_profile_similarity_sets(
 )
 ```
 
-这会返回一个集合：profile 最相似的 5% 候选边。它与方法一不同，不会为每个 PET receptor
-分别返回一个集合，因为所有指定 maps 共同定义了一个 node profile。
+这里得到的是一个集合，19 项注释共同决定每条边的相似度。计算时比较的是两个脑区在各项注释上的取值，也就是注释表中的两行。如果比较两列，得到的则是两项注释在全脑的空间相关性。
 
-### metric 与方向
+### 选择度量和方向
 
-| `metric` | 分数 | `most_similar` | `least_similar` |
+`keep="most_similar"` 选最相似的边，`keep="least_similar"` 选差异最大的边。使用相关系数或余弦相似度时，分数越大越相似。使用欧氏距离时，距离越小越相似。
+
+| `metric` | 度量 | `most_similar` 的阈值 | `least_similar` 的阈值 |
 | --- | --- | --- | --- |
-| `"pearson"` | profile Pearson $r$ | 分数大；cutoff 时 $r\ge c$ | 分数小；$r\le c$ |
-| `"cosine"` | cosine similarity | 分数大；$s\ge c$ | 分数小；$s\le c$ |
-| `"euclidean"` | Euclidean distance | 距离小；$d\le c$ | 距离大；$d\ge c$ |
+| `"pearson"` | Pearson 相关系数 | $r\ge c$ | $r\le c$ |
+| `"cosine"` | 余弦相似度 | $s\ge c$ | $s\le c$ |
+| `"euclidean"` | 欧氏距离 | $d\le c$ | $d\ge c$ |
 
-必须在 `edge_fraction` 与 `cutoff` 中提供且只提供一个。`pearson` 和 `cosine` cutoff 必须位于
-[-1, 1]；Euclidean cutoff 必须非负。Profile similarity 至少需要两个 maps，且目前不接受缺失值。
+`edge_fraction` 和 `cutoff` 只能指定一项。相关系数和余弦相似度的阈值范围为 [−1, 1]，欧氏距离的阈值必须非负。至少需要两项注释，且不能有缺失值。
 
-`map_scaling="zscore"` 会在比较节点 profile 前，把每个 map 在节点间分别标准化。这样每个 map
-以标准差单位参与距离或 similarity，适合不同量纲的 annotations；`"none"` 保留 resource 中的
-原始相对尺度。若 maps 已经按研究目的统一缩放，通常先使用 `"none"`。
+当各项注释的量纲不同时，可用 `map_scaling="zscore"` 先对每一列在脑区间做标准化。默认的 `"none"` 保留输入数据的尺度。按比例选边时，若分界处有并列值，差值法和相似度法都按标准边 ID（`canonical_edge_id`）排序。
 
-::: warning 不是 annotation–annotation correlation
-这里计算的是**每条候选边两端的 node–node profile similarity**，所以结果仍是 edge set。
-如果把两个 annotation columns 在所有节点上做 correlation，得到的是 map–map 关系，不会直接
-定义 connectome 的 node–node edges。
-:::
+## 检查并保存集合
 
-## 选择哪一种方法
+三种方法都返回 `EdgeSets`，可像字典一样按集合名称查询成员。
 
-| 如果研究假设是…… | 推荐方法 |
-| --- | --- |
-| 高（或低）annotation 节点内部/周边的连接形成一个集合 | node values + `connect` |
-| 单个 annotation 值相似（homophily）或形成强梯度的节点对构成集合 | node distance |
-| 多个 annotations 的整体组成相似或差异较大的节点对构成集合 | profile similarity |
+```python
+pet_top20.members   # 集合名称与边 ID 的对应关系
+pet_top20.audit     # 每个脑区或每条候选边的选择记录
+pet_top20.info      # 构建方法、参数、数据来源及校验信息
+pet_top20.save("pet-top20.edge-sets.json")
+```
 
-这三种定义没有默认的优劣。应在查看 LENS 结果之前，根据研究假设预先指定方法、方向、比例或阈值、
-scaling，以及 edge universe。对多个阈值做敏感性分析时，应把每个定义清楚命名并报告完整 family。
+按脑区值选择时，`audit` 为每项注释下的每个脑区记录原值、排名和是否入选。另外两种方法逐边记录端点、差值或相似度、排名和是否入选。
 
-## 返回值、audit 与 provenance
-
-三个 builder 都返回 `EdgeSets`。它实现 Mapping 接口，因此可像字典一样使用，也可直接传给
-`lens_stat`：
+得到同一批边的逐边统计量 `edge_statistics` 后，可直接将集合传给 `lens_stat`。函数会检查边 ID 和端点是否与构建集合时一致。
 
 ```python
 from conlens import lens_stat
 
 observed = lens_stat(edge_statistics, pet_top20)
-
-pet_top20.members   # set name -> frozenset(edge IDs)
-pet_top20.audit     # 完整选择记录
-pet_top20.info      # 方法、参数、hash 与 provenance
-
-pet_top20.save("pet-top20.edge-sets.json")
 ```
 
-`make_node_value_sets` 的 audit 每行是一个 node，包含 value、rank 和 selected；distance 与 profile
-similarity 的 audit 每行是一条候选 edge，包含端点、distance 或 metric value、rank 和 selected。
+集合大小限制在 `lens_enrich` 中生效。以含 780 条边的 D1 集合为例，默认 `max_size=None` 不设上限。若设置 `max_size=500`，该集合会标记为 `filtered`，不参加显著性检验。
 
-`info` 会记录 builder 方法、map 内容 hash、selection 参数、tie-breaking、edge-universe identity
-和 resource provenance。`lens_stat` 会核对该 universe 与输入的 edge statistics，防止把一个
-atlas 或稀疏度下建立的集合误用于另一个 universe。
-
-若 `edges` 由 `matrix_to_edges` 创建，默认 edge IDs 是基于 node order 的 canonical IDs，例如
-`4--38`；端点标签仍保存在 `node1` 和 `node2` 中。若输入 edge table 已有自定义 `edge_id`，ConLens
-会保留它并另外维护 canonical endpoint identity。因此不要通过解析 edge ID 猜端点，应始终使用
-edge table 的端点 columns。
+如果同时分析多项注释或多个阈值，应预先确定哪些集合一起做[多重比较校正](/guide/inference)。解读结果时还要考虑不同集合的重叠，详见[解读与报告结果](/guide/interpretation)。
 
 ## 参数速查
 
@@ -381,9 +283,7 @@ load_maps(
 )
 ```
 
-`resource` 是 registry 中的 resource ID，`atlas` 是目标 atlas ID。`source` 指向本地或远程
-resource repository；`cache_dir` 可覆盖远程文件的默认 checksum-keyed cache 目录，本地读取
-不需要 cache。
+`resource` 是资源 ID，`atlas` 是图谱 ID。`source` 可指向本地目录或兼容的 HTTP(S) 资源库，省略时使用默认远程地址。若地址使用 GitHub 分支或标签，函数会解析并记录具体的提交版本。`cache_dir` 可指定远程文件的缓存目录。
 
 ### `make_node_value_sets`
 
@@ -435,13 +335,3 @@ make_profile_similarity_sets(
     name=None,
 )
 ```
-
-所有 fraction-based selection 都使用 `ceil`。Node selection 的 tie 按 map node order 打破；
-edge selection 的 tie 按 canonical edge ID 打破。这些规则和 provenance 都由 API 内部保存，
-不需要增加额外参数。
-
-## 集合大小与推断
-
-Schaefer200 的最高 20% 节点有 40 个，它们之间的完整无向连接有 780 条。`max_size=None`（默认）不会因此过滤该集合；若设为 500，则集合状态为 filtered，不能解释为未显著。不同注释分别构建的集合可能重叠，检验结果也可能相关。D1 高注释脑区间的富集不证明 D1 直接导致了连接变化。
-
-无需下载 PET 的运行检查见 `examples/teaching_workflow.py` 的模拟 annotation：8 个节点选择最高一半，产生 6 条边并核对进入检验。该注释是模拟数值，不能用于分子科学结论。

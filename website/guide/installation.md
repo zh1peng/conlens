@@ -1,6 +1,8 @@
-# 安装与检查
+# 安装 ConLens
 
-ConLens 需要 Python 3.10 或以上版本。以下从仓库安装，同时获得教程脚本：
+ConLens 需要 Python 3.10 或更高版本。教程使用仓库中的 `examples` 脚本，按以下步骤安装即可同时获得示例代码。
+
+## 创建虚拟环境
 
 ```bash
 git clone https://github.com/zh1peng/conlens.git
@@ -8,32 +10,35 @@ cd conlens
 python -m venv .venv
 ```
 
-Windows PowerShell 激活环境：
+在 Windows PowerShell 中激活环境。
 
 ```powershell
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
-macOS/Linux 激活环境：
+在 macOS 或 Linux 中使用以下命令。
 
 ```bash
 source .venv/bin/activate
 ```
 
-然后安装并确认当前解释器可以导入：
+## 安装并检查版本
+
+在仓库根目录运行以下命令。第二条命令会输出已安装的 ConLens 版本号。
 
 ```bash
 python -m pip install .
 python -c "import conlens; print(conlens.__version__)"
-python -m examples.teaching_workflow
 ```
 
-最后一条运行完整模拟示例并生成结果，见[运行第一个分析](/guide/quick-start)。导入失败时，核对运行安装和脚本的 Python 是否同一个虚拟环境解释器。
+如果提示找不到 `conlens`，请确认虚拟环境已激活，并用 `python -m pip show conlens` 检查安装位置。
 
-核心绘图使用 Matplotlib；仅需 Nilearn 适配器时再安装：
+安装完成后，可以[用模拟数据完成首次分析](/guide/quick-start)。
+
+## 可选依赖
+
+常规绘图只需随 ConLens 安装的 Matplotlib。使用 Nilearn 接口时，再安装相应依赖。
 
 ```bash
 python -m pip install ".[nilearn]"
 ```
-
-开发者在仓库根目录使用 `python -m pip install -e ".[dev]"`，再执行 `pytest --cov=conlens --cov-fail-under=90`。这些软件测试与统计校准的作用不同。

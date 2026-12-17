@@ -1,25 +1,25 @@
-<img class="conlens-doc-logo" src="/conlens-logo.png" alt="ConLens 标志">
+<img class="conlens-doc-logo" src="/conlens-logo.png" alt="ConLens">
 
-# ConLens：连接组边集合富集分析
+# 连接组富集分析
 
-完成逐边关联分析后，与年龄、症状或组间差异相关的连接，是否集中在预先定义的网络或连接集合中？
+ConLens 是一个用于脑连接组富集分析的 Python 软件包。它采用 LENS 方法，检验预先定义的一组连接是否集中在全脑连接排序的某一端。
 
-ConLens 实现 LENS 分析：按关联统计量排列本次分析的全部有效边，检验预定义集合是否集中在排序的一端，并标出形成该次富集的连接子集（leading edge）。分析不需要先按逐边 P 值筛选连接。
+以年龄为例，先逐条计算连接强度与年龄的相关系数，再按相关系数从高到低排列所有连接。用这份排序，就可以检验默认模式网络内部的连接是否集中在前列。这里，每条连接称为一条**边**，该网络内部的全部连接构成一个**边集合**。
 
-## 准备什么数据
+## 选择分析方法
 
-使用个体数据时，需要每位受试者的连接矩阵、表型和协变量，以及事先定义的边集合。集合可以按网络划分，也可以根据 PET 等脑区注释或研究假设定义。
+首次使用时，可以先[安装 ConLens](/guide/installation)，再用[模拟数据完成一次分析](/guide/quick-start)。示例会生成所需的连接矩阵和表型，无需下载影像数据。
 
-| 已有数据 | 从哪里开始 |
+| 已有数据 | 分析方法 |
 | --- | --- |
-| 独立受试者的连接矩阵与表型，满足模型和残差可交换性假设 | [运行第一个分析](/guide/quick-start)：GLM 与 Freedman–Lane 受试者残差置换 |
-| 完整的观测统计量，以及适当外部模型生成的置换统计量 | [导入外部模型与置换结果](/tutorials/external-effects) |
-| 只有完整的观测边统计量 | [描述性富集与连接定位](/tutorials/edge-statistics)；没有适当零分布时不报告推断性显著性 |
+| 每位受试者的连接矩阵和表型 | [按受试者 ID 对齐数据](/guide/data-and-sets)，再[拟合逐边模型](/tutorials/design-and-contrasts) |
+| 外部模型的逐边统计量和每次置换的结果 | [导入观测值和置换结果](/tutorials/external-effects)，检验集合富集 |
+| 只有完整的逐边统计量表 | [计算富集分数并查看相关连接](/tutorials/edge-statistics) |
 
-边标签置换打乱的是统计量与边身份的对应关系，依赖不同的可交换性假设，不能直接代替受试者置换。选择前请阅读[置换与零模型](/guide/inference)。
+也可以根据 [PET 受体分布等脑区注释](/tutorials/map-based-edge-sets)定义边集合。无论采用哪种定义，排序时都应保留全部有效边，避免事先按逐边 P 值筛选。
 
-## 会得到什么
+## 解读富集结果
 
-结果包括集合的 ES、方向和 leading edge；有适当零分布时还包括 NES、经验 P 值和联合 BH 校正结果。可通过[绘图](/tutorials/visualization)查看网络，并用[受试者重抽样](/tutorials/stability)评估稳定性。集合显著不意味着其中每条连接都通过逐边显著性检验。
+[富集分数（ES）](/guide/introduction)的正负表示集合偏向排序前端还是后端。ConLens 会列出与富集曲线极值对应的那部分连接（**leading edge**）。可以将这些连接[绘制成网络图](/tutorials/visualization)，也可以通过[受试者重抽样](/tutorials/stability)查看哪些连接反复出现。
 
-第一次使用，请先完成[运行第一个分析](/guide/quick-start)，再按[准备连接矩阵、表型与边集合](/guide/data-and-sets)换入自己的数据。
+要判断富集是否显著，还需要根据研究设计[选择置换方法](/guide/inference)。检验结果适用于整个集合，无法据此断定其中哪一条连接单独显著。校正后 P 值的含义和报告示例见[解读与报告结果](/guide/interpretation)。

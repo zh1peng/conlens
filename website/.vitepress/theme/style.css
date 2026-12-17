@@ -69,7 +69,7 @@
   display: block;
   width: 220px;
   max-height: none;
-  margin: 0 0 1.5rem;
+  margin: 0 auto 1.5rem;
   padding: 0;
   border: 0;
   background: transparent;
@@ -87,6 +87,12 @@
   font-size: clamp(2.15rem, 4vw, 3.35rem);
   line-height: 1.12;
   letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.vp-doc .conlens-doc-logo + h1 {
+  max-width: none;
+  text-align: center;
 }
 
 .vp-doc h2 {
@@ -143,6 +149,12 @@
   .vp-doc table {
     display: block;
     overflow-x: auto;
+  }
+
+  .vp-doc th,
+  .vp-doc td {
+    min-width: 8.5em;
+    padding-inline: 8px;
   }
 
   .vp-doc {

@@ -9,4 +9,4 @@ The current remediation changes standard-score null tails to strictly positive/n
 scores, excluding ambiguous zeros. Prespecified one-sided modes retain zero scores.
 GLM uses one SVD for coefficients and contrast variance, and nonestimable edges cannot
 enter LENS ranking. These scientific corrections are distinct from the historical
-performance optimization above. See [validation and limitations](/guide/validation).
+performance optimization above. See [permutation assumptions and limitations](/guide/inference).

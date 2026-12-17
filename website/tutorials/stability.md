@@ -1,10 +1,12 @@
-# 受试者重抽样与稳定性
+# 用重抽样评估稳定性
 
-每次重新抽取受试者，并重新完成模型拟合、置换检验、集合富集和联合 BH，能够评估完整分析对抽样的敏感性。当前内置独立或分层受试者 bootstrap；家系和重复测量需要适当抽样单位，strata 不提供通用 cluster bootstrap。
+假设某个集合在原始样本中显著富集。重新抽取受试者后，有多少次分析仍能观察到同方向的显著富集？哪些连接会反复出现在 leading edge 中？
 
-## 复用完整设置
+`lens_bootstrap` 用自助法（bootstrap）从原始样本中有放回地抽取受试者。每次抽样后，函数都会重新拟合逐边模型、执行置换检验、计算富集分数并做 BH 校正。稳定性分析只追踪原始样本中达到显著性阈值的集合。
 
-在仓库根目录运行以下代码；数据和设置与[快速开始](/guide/quick-start)完全相同：
+## 按组抽取受试者
+
+以下示例沿用[首次分析](/guide/quick-start)的数据和模型，在患者组和对照组内分别抽样，保持两组的样本量不变。在仓库根目录启动 Python 即可运行。
 
 ```python
 from examples.teaching_workflow import first_analysis
@@ -23,11 +25,36 @@ print(result.edge_summary)
 result.save("patient-stability.json")
 ```
 
-4 次重复仅用于运行演示，不足以评估 core。strata 在组内抽取受试者以保持组别样本量；exchangeability_blocks 则限制每次拟合内部的残差重排，两者作用不同。
+`set_summary` 按集合汇总，`edge_summary` 列出每条边的入选频率。示例仅重复 4 次，便于快速运行。这个次数不足以可靠判断哪些连接稳定。
 
-## 核对真正的观测参照
+`strata` 决定从哪些受试者中抽样，`exchangeability_blocks` 则限制每次拟合时残差可以在哪些受试者之间置换。内置方法按受试者独立或分层抽样。家系或重复测量数据需要按研究设计确定抽样单位，单靠分层无法实现整群抽样。
 
-lens_bootstrap 内部重跑观测样本并派生置换种子，所以参照可能与先前 fit 不同，尤其在显著性阈值附近。返回的 observed_reference 是本次稳定性分析实际采用的完整结果，包含所有集合、零分布、排序和分析设置；不是只包含显著集合的摘要。
+## 如何区分三种稳定性指标
+
+假设重抽样 1,000 次，某集合有 600 次再次显著且方向与原始结果一致。在这 600 次中，某条边有 420 次进入 leading edge。下表用这组假设数字说明三个指标的区别。
+
+| 指标 | 计算方式 | 示例 |
+| --- | --- | --- |
+| 集合稳定性 `set_stability` | 同方向显著的次数除以全部抽样次数 | 600 / 1,000 = 60% |
+| 条件稳定性 `conditional_stability` | 同方向显著且该边入选的次数除以同方向显著的次数 | 420 / 600 = 70% |
+| 全流程稳定性 `full_pipeline_stability` | 同方向显著且该边入选的次数除以全部抽样次数 | 420 / 1,000 = 42% |
+
+如果集合从未在相同方向上再次显著，条件稳定性就没有定义。其余情况下，全流程稳定性等于集合稳定性乘以条件稳定性。
+
+### 怎样判断一条连接是否稳定
+
+ConLens 用 Jeffreys 区间描述有限次重抽样带来的频率估计误差。区间对应当前分析中的入选频率，无法据此推断这条连接在新队列中复现的概率。
+
+判定核心连接（`core`）时，频率区间的下界必须高于 `core_threshold`（默认 0.50）。报告条件核心连接还需要同时满足两个条件。
+
+- 集合在同一方向上再次显著的次数至少达到 `min_same_direction`（默认 30 次）。
+- 集合稳定性区间的下界高于 0.50。
+
+可查看 `set_summary` 中的 `conditional_core_reportable` 和 `conditional_status`，确认是否满足要求。
+
+## 核对原始样本的结果
+
+`lens_bootstrap` 会为原始样本单独生成置换种子，再运行一次分析。结果接近显著性阈值时，这次结果可能与之前的 `fit` 略有差异。判断哪些集合被追踪时，请以本次返回的 `observed_reference` 为准。
 
 ```python
 reference = result.observed_reference
@@ -38,24 +65,10 @@ print(result.metadata["bootstrap_permutation_seeds"])
 print(reference.metadata["min_size"], reference.metadata["max_size"])
 ```
 
-结果还保存主种子、SeedSequence 的实际 entropy（主种子为 None 时也可追溯）、派生规则和每次 bootstrap 抽样索引。重新计算观测参照时，将 observed_permutation_seed 直接传给 lens_fl_permute。失败重复会报错，不会静默删除并缩小分母。
+`observed_reference` 包含所有集合、边排序、置换分数和分析设置。`metadata` 保存随机种子、种子的派生方式和每次抽到的受试者索引。复算原始样本时，将 `observed_permutation_seed` 传给 `lens_fl_permute` 的 `random_state` 参数。若某次重抽样失败，软件会报错并指出重复编号。
 
-## 三种频率
+## 区分抽样和置换带来的波动
 
-设共完成 $B$ 次重抽样，其中 $M$ 次某集合再次显著且方向与观测一致，边 $e$ 在这些重复中 $K_e$ 次进入 leading edge：
+即使抽到同一组受试者，改变置换种子也可能使校正后的 P 值跨过显著性阈值。可在 `replicate_summary` 中查看 `n_null_tail` 和 `minimum_resolvable_p`，判断每次检验能分辨多小的 P 值。
 
-$$
-S_{set}=M/B,\qquad S_{conditional,e}=K_e/M,\qquad S_{full,e}=K_e/B.
-$$
-
-以下是教学数字，不是包的实际结果：1,000 次抽样中集合同方向再检出 600 次，某边其中 420 次进入 leading edge，则集合稳定性为 60%，条件稳定性为 70%，全流程稳定性为 42%。当 $M>0$ 时，$S_{full}=S_{set}S_{conditional}$；没有同方向检出时，条件频率无定义。
-
-只追踪观测显著集合。Jeffreys 区间表示有限重复次数带来的频率不确定性，不是边为真的概率区间，也不是新队列复现概率区间。
-
-Core 使用频率区间的下界，而不是单看点估计。条件 core 还要求达到 min_same_direction（默认 30）及集合稳定性下界门槛 0.50；因此上例 70% 不能直接判为条件 core。具体门槛见返回 metadata。
-
-## 内层置换精度
-
-每次重抽样还含有限置换的随机性，阈值附近的再检出频率不能全部归因于受试者抽样。replicate_summary 记录实际 n_null_tail 和 minimum_resolvable_p；观测参照也提供这些字段。
-
-检查敏感性时，固定 metadata 中的 bootstrap_draw_indices 和观测参照，仅改变内层置换种子或置换数，再用 summarize_stability 汇总完整重复结果。低层汇总要求同一组重复拥有一致的置换数；比较不同预算时，应分别建立设置一致的观测参照与重复结果，不能混合分母。示例验证脚本的同预算种子敏感性使用同一参照，见[验证记录](/guide/validation)。
+若要单独考察置换种子的影响，可固定 `metadata["bootstrap_draw_indices"]` 和原始样本的结果，只改变各次重抽样中的置换种子，再用 `summarize_stability` 汇总。比较不同置换次数时，每种设置都要分别计算原始样本和重抽样结果，并分开汇总。
