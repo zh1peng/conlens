@@ -1,71 +1,71 @@
-# 置换与零模型
+# Permutation tests and null models
 
-置换检验用来估计零假设成立时，出现与观测值同样极端或更极端的富集分数（ES）的概率。置换受试者残差和置换边标签保留的数据结构不同，检验的假设也不同。
+How often would a score at least as extreme as the observed enrichment score (ES) arise under the null? The answer depends on what you shuffle. Permuting participants’ residuals and permuting edge labels preserve different features of the data.
 
-## 根据数据选择置换方法
+## Choose a null model
 
-- 有**个体连接矩阵和表型**时，如果模型合适，且零假设下允许交换受试者残差，可以使用内置的 Freedman–Lane 置换。
-- 已有**外部模型的置换结果**时，将[观测统计量和每次置换的统计量](/tutorials/external-effects)一起导入。各次分析应使用相同的边、统计量和方向。
-- 只有**一张逐边统计量表**时，可以先[计算描述性富集结果](/tutorials/edge-statistics)。单凭这张表无法重建受试者层面的零分布。
+- **Individual connectomes and phenotypes.** Use the built-in Freedman–Lane procedure if the model is appropriate and the residuals are exchangeable under the null.
+- **Permutations from another model.** [Import the observed and permuted statistics](/tutorials/external-effects) with the same edges, statistic and direction in every run.
+- **One observed table.** Start with [descriptive enrichment](/tutorials/edge-statistics). The table alone cannot recover a participant-level null distribution.
 
-边标签置换会打乱统计量与连接的对应关系。它无法保留共享节点、空间位置和网络拓扑带来的边间相关性。只有在零假设允许交换边标签时，才适合用它做推断。
+Shuffling edge labels breaks the correspondence between statistics and connections. It can disrupt dependence due to shared nodes, spatial proximity and network topology. Use it for inference only if your null hypothesis justifies exchanging edge labels.
 
-## Freedman–Lane 残差置换
+## Freedman–Lane residual permutation
 
-对每个统计对比，`lens_fl_permute` 先在该对比为零的约束下拟合约化模型，再打乱残差的行顺序，加回约化模型的拟合值，得到第 $b$ 次置换的数据。
+For each contrast, `lens_fl_permute` fits a reduced model under the constraint that the contrast is zero. Permutation $b$ adds the reordered residuals to the reduced-model predictions.
 
 $$
 \mathbf Y^{*(b)} = \widehat{\mathbf Y}_0 + \mathbf P_b\widehat{\mathbf E}_0.
 $$
 
-每行对应一位受试者，每列对应一条边。同一次置换对所有边使用相同的行顺序，保留同一受试者各条边之间的关联。多个对比共用这次行置换，但各有自己的约化模型。随后重新拟合完整模型，计算每个集合的 ES。
+Rows represent participants and columns represent edges. Applying one row permutation to all edges preserves their dependence within participants. Contrasts share the permutation but each has its own reduced model. Refit the full model and compute ES for every set.
 
-### 哪些受试者可以互换
+### Which participants can exchange residuals?
 
-可交换性指在零假设下，按允许的方式调换受试者顺序不会改变误差的联合分布。加入协变量后，仍需根据研究设计判断这一假设是否合理。
+Exchangeability means that the allowed reorderings leave the joint error distribution unchanged under the null. Assess this assumption in light of your design, even after including covariates.
 
-| 研究设计 | 置换时需要考虑的问题 |
+| Design | Implications for permutation |
 | --- | --- |
-| 独立受试者 | 在模型和误差可交换性假设成立时，可在受试者之间重排残差 |
-| 多站点研究 | 用 `exchangeability_blocks` 将置换限制在站点内。站点标签要与矩阵顺序一致，且同站点内仍须满足可交换性 |
-| 每个分组只有一人，或允许的置换无法改变待检验的对比 | 没有有效的置换，ConLens 会报错 |
-| 配对、重复测量、家系或整群数据 | 单层分组无法表示任意多层置换、整组交换或符号翻转。可用适合该设计的外部模型生成零分布 |
-| 组间方差不同，尤其是样本量也不平衡时 | 加入协变量或限制站点内置换未必能解决异方差问题，需另行评估置换方案 |
+| Independent participants | Shuffle across participants if the model and error assumptions hold. |
+| Multiple sites | Align `exchangeability_blocks` with the matrices to restrict shuffling to each site. Exchangeability must still hold within sites. |
+| Singleton blocks or a contrast unchanged by every allowed permutation | ConLens raises an error because no informative shuffle is possible. |
+| Paired, repeated, family or clustered observations | A single blocking variable cannot express arbitrary nested permutations, whole-block exchanges or sign flips. Consider an external null model tailored to the design. |
+| Unequal variances, especially with unequal group sizes | Evaluate the permutation scheme separately. Covariates and within-site restrictions may leave heteroscedasticity unresolved. |
 
-## 无法估计效应的边 {#nonestimable-edges}
+## Non-estimable edges {#nonestimable-edges}
 
-零可以是有效的连接值。缺失数据和测量失败应单独处理，填零会改变统计量和排序。
+Zero can be a valid measurement. Handle missing or failed measurements separately. Replacing them with zero changes the statistics and the ranking.
 
-如果一条边在所有受试者中的值都相同（包括全为零），或模型在数值精度内完全拟合了该边，就无法按常规方式计算标准化效应量。`lens_glm` 会保留这一行，标记 `estimable=False`，并在 `metadata["nonestimable_edge_ids"]` 中列出对应的边 ID。该行的效应量和 t 值为 0、P 值为 1，这些占位值没有统计解释。
+Standardized effects are undefined for constant edges, including all-zero edges, and edges the model fits perfectly within numerical precision. `lens_glm` retains the row, sets `estimable=False` and records the ID in `metadata["nonestimable_edge_ids"]`. The zero effect and t statistic and the p-value of 1 are placeholders.
 
-`lens_stat` 遇到这些标记会停止排序。内置矩阵分析要求所有提取的边均可估计。若研究只纳入预先指定的部分连接，可使用外部模型，在观测分析、每次置换和每次重抽样中保持同一组边。根据观测 P 值筛边或在每次重抽样时重新选边都会改变排序背景。
+`lens_stat` stops on these flags. The built-in matrix workflow requires all extracted edges to be estimable. For a prespecified subset, an external model can keep the same eligible edges across observed, permuted and resampled analyses. Filtering on observed p-values or reselecting edges in each resample changes the background ranking.
 
-对于有效的外部统计量，若某个集合内所有边的权重都为零，算法会改用等权重，并标记 `zero_weight_fallback`。如果全部候选边的统计量都相同，无法形成有意义的排序，软件会报错。
+If all member weights in a valid external ranking are zero, ConLens uses equal weights and sets `zero_weight_fallback`. A constant statistic across the entire ranking raises an error.
 
-## 经验 P 值与标准化富集分数
+## Empirical p-values and normalized scores
 
-`score_type` 决定哪些置换分数参与计算。标准模式下，只有和观测 ES 同号的置换分数才计入分母，分数为零的置换不计入任一方向。
+`score_type` determines which null scores count. In standard mode only scores with the observed sign enter the denominator. Zero scores count toward neither tail.
 
-| 评分模式 | 用于计算 P 值和 NES 的置换分数 |
+| Scoring rule | Null scores for p and NES |
 | --- | --- |
-| `standard`，观测 ES 为正 | 所有大于零的 ES |
-| `standard`，观测 ES 为负 | 所有小于零的 ES |
-| `standard`，观测 ES 为零 | 方向不明确，P = 1，NES 留空 |
-| 事先指定 `positive` 或 `negative` | 全部置换 ES，包括零值 |
+| `standard`, positive ES | All positive scores |
+| `standard`, negative ES | All negative scores |
+| `standard`, zero ES | Ambiguous direction, p = 1 and NES unavailable |
+| Prespecified `positive` or `negative` | All scores, including zeros |
 
-记实际纳入的置换次数为 $B_{tail}$，其中至少与观测值同样极端的次数为 $K$。经验 P 值和可分辨的最小 P 值分别为
+Let $B_{tail}$ be the number of eligible permutations and $K$ the number at least as extreme as the observation. The empirical p-value and its smallest attainable value are
 
 $$
 p = \frac{K+1}{B_{tail}+1}, \qquad
 p_{min} = \frac{1}{B_{tail}+1}.
 $$
 
-例如，[首次分析](/guide/quick-start)中 `A--A` 的组间对比共置换 399 次，其中 192 次 ES 为正、205 次为负、2 次为零。观测 ES 为正，192 次正向置换中没有一次达到观测值，因此 P = 1/193 ≈ 0.00518。这也是该次检验能分辨的最小 P 值。
+In the [quick start](/guide/quick-start), the group contrast for `A--A` yields 192 positive, 205 negative and two zero scores across 399 permutations. The observed score is positive and exceeds all 192 positive scores. The resulting p-value, 1/193 ≈ 0.00518, is the smallest attainable for this test.
 
-**标准化富集分数（NES）** 等于观测 ES 除以所纳入置换分数的绝对值均值。没有同方向的置换分数时，标准模式下 P = 1，NES 留空。若分母为零，NES 同样留空。各项计数可在[结果表](/guide/results)中查看。
+The **normalized enrichment score (NES)** divides ES by the mean absolute value of the eligible null scores. With no matching sign in standard mode, p = 1 and NES is unavailable. A zero denominator also leaves NES undefined. The [results table](/guide/results) reports the counts.
 
-## 多重比较校正
+## Multiple comparisons
 
-一次 `lens_enrich` 调用会对所有参与检验的“对比 × 边集合”组合一起做 BH 校正。`family_name` 只给这批检验命名。分开运行的分析即使同名，也会分别校正。
+One call to `lens_enrich` applies BH correction jointly to all tested contrast–set combinations. `family_name` labels that family. Reusing the name across calls does not combine their corrections.
 
-如果要比较多种模型、阈值或集合定义，请事先确定哪些检验需要一起校正。集合重叠可能使检验结果相关。BH 方法对错误发现率（FDR）的控制依赖于检验之间的相关结构，不能假定它对任意依赖关系都成立。
+When comparing models, thresholds or set definitions, specify the testing family in advance. Overlapping sets can induce dependence. BH control of the false discovery rate (FDR) depends on the dependence structure among tests.

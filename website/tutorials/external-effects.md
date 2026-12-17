@@ -1,17 +1,17 @@
-# 导入外部置换结果
+# Import external permutation results
 
-如果已经用其他软件完成逐边建模和置换，可以把两份结果直接交给 ConLens。下面以配对研究为例，假设外部模型计算了干预后减去干预前的配对 t 统计量，并对每位受试者的差值做了符号翻转。
+ConLens can score observed and permuted edge statistics from another package. Consider a paired study where the external model computes post-intervention minus baseline t statistics and flips the signs of participants’ paired differences under the null.
 
-| 输入 | 每行代表什么 | 需要的列 |
+| Input | One row per | Columns |
 | --- | --- | --- |
-| 观测表 `observed_table` | 一条边 | 两个端点 `node1`、`node2` 和有符号的 `statistic`，可另附 `edge_id` |
-| 置换表 `null_frame` | 同一组边中的一条边 | `edge_id` 和每次置换的统计量，每次置换占一列 |
+| `observed_table` | Edge | Endpoints `node1` and `node2`, a signed `statistic` and optionally `edge_id` |
+| `null_frame` | Edge in the same set of eligible edges | `edge_id` and one statistic column per permutation |
 
-观测数据和每次置换都应覆盖同一组边，使用同一种统计量和相同的正方向。协变量、配对关系和重抽样方法由外部模型处理。ConLens 可以核对输入是否对齐，置换方法是否适合研究设计仍需单独判断。
+Use the same edges, statistic and positive direction throughout. The external model handles covariates, pairing and resampling. ConLens checks alignment. The validity of the permutation scheme depends on your design.
 
-## 计算观测富集分数
+## Score the observed data
 
-准备好[边集合](/guide/data-and-sets)后，用 `make_edge_statistics` 检查边表并记录统计量的含义。本例中，正值表示干预后的连接值高于干预前。
+After [defining edge sets](/guide/data-and-sets), use `make_edge_statistics` to validate the table and document the statistic. A positive value here indicates higher connectivity after intervention.
 
 ```python
 from conlens import make_edge_statistics, lens_stat
@@ -29,11 +29,11 @@ observed_stats = lens_stat(
 )
 ```
 
-如果已经从 `lens_glm` 的返回值中取出了某个对比的 `EdgeStatistics`，可直接把它传给 `lens_stat`。
+If you already have an `EdgeStatistics` object for a contrast from `lens_glm`, pass it directly to `lens_stat`.
 
-## 按边 ID 对齐置换结果
+## Align permutations by edge ID
 
-先将 `edge_id` 设为 DataFrame 的行索引。ConLens 会检查是否有重复、缺失或多余的边 ID，再将置换表的行顺序调整为与观测表一致。
+Set `edge_id` as the DataFrame index. ConLens checks for duplicate, missing and extra IDs, then reorders the rows to match the observed table.
 
 ```python
 from conlens import make_null_edge_statistics, lens_enrich
@@ -46,13 +46,13 @@ null_edges = make_null_edge_statistics(
 )
 ```
 
-`permutation_scheme` 记录外部模型实际采用的方案。导入时不会重新执行置换。如果知道外部程序的随机种子和分组设置，可以用 `random_state` 和 `exchangeability_blocks_used` 一并记录。
+`permutation_scheme` documents the external procedure. Importing the table does not rerun it. Record the seed and blocking information in `random_state` and `exchangeability_blocks_used` when available.
 
-也可传入形状为 `(边数, 置换次数)` 的 NumPy 数组。数组不带边 ID，导入前必须自行核对行顺序。两种输入中的统计量都必须是有限数值。
+You can also pass a NumPy array of shape `(edges, permutations)`. Arrays lack IDs, so verify row order yourself. Both input formats require finite statistics.
 
-## 计算置换分数和 P 值
+## Score the permutations and calculate p-values
 
-`null_edges` 每次取出一列置换结果。用与观测数据相同的 `edge_sets` 和评分参数计算 ES，再把这些分数传给 `lens_enrich`。
+Each iteration of `null_edges` yields one column. Score it with the same `edge_sets` and settings as the observed data and pass the scores to `lens_enrich`.
 
 ```python
 null_stats = (lens_stat(edges, edge_sets) for edges in null_edges)
@@ -65,11 +65,11 @@ fit = lens_enrich(
 )
 ```
 
-[模拟示例](/guide/quick-start)中的 `advanced_analysis()` 演示了如何检查对齐。它把内置 Freedman–Lane 置换结果导出，颠倒行顺序后再按 ID 导入。这个操作只改变数据排列，保留原来的零模型。
+In the [worked example](/guide/quick-start), `advanced_analysis()` exports Freedman–Lane statistics, reverses the rows and imports them by ID. This checks alignment while retaining the original null model.
 
-## 用同一批置换结果分析不同集合
+## Reuse permutations across set definitions
 
-`null_edges` 可以重复遍历。假设已分别按脑网络和结构连接类别定义了 `network_pair_sets` 与 `sc_class_sets`，可以复用同一份置换矩阵。
+You can iterate over `null_edges` again. For example, use the same permutation matrix for network pairs (`network_pair_sets`) and structural connectivity classes (`sc_class_sets`).
 
 ```python
 fit_network_pairs = lens_enrich(
@@ -87,6 +87,6 @@ fit_sc_classes = lens_enrich(
 )
 ```
 
-这里的两次调用分别做 BH 校正。如果两组集合计划一起校正，应先合并集合定义，并在同一次调用中检验。
+These two calls apply separate BH corrections. If both collections belong to a single testing family, combine their definitions and test them together.
 
-保存置换矩阵前可以先估算内存用量。300 个节点组成的完整无向图去掉自连接后有 44,850 条边，5,000 次置换的 `float64` 矩阵约占 1.67 GiB。如果用内置模型且只分析一次，可让 `lens_fl_permute` 逐次生成统计量。
+Plan storage before saving a matrix. A complete undirected atlas of 300 regions has 44,850 edges without self-connections. Storing 5,000 permutations in `float64` takes about 1.67 GiB. For a single analysis with the built-in model, stream draws with `lens_fl_permute`.

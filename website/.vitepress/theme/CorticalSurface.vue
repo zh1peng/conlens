@@ -1,9 +1,10 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 
-const props = defineProps(['mask', 'ids', 'values', 'range', 'degree', 'active', 'colors'])
+const props = defineProps(['english', 'mask', 'ids', 'values', 'range', 'degree', 'active', 'colors'])
 const emit = defineEmits(['pick'])
-const labels = ['左半球外侧', '左半球内侧', '右半球内侧', '右半球外侧']
+const labels = props.english ? ['Left lateral', 'Left medial', 'Right medial', 'Right lateral']
+  : ['左半球外侧', '左半球内侧', '右半球内侧', '右半球外侧']
 const plots = ref(null)
 const warm = [[255, 247, 227], [254, 215, 152], [253, 151, 86], [227, 74, 34], [153, 15, 8]]
 const diverging = [[34, 91, 159], [142, 192, 223], [250, 248, 241], [237, 152, 94], [173, 42, 20]]
@@ -55,8 +56,8 @@ function point(event, view) {
   const y = Math.floor((event.clientY - box.top) * canvas.height / box.height)
   const i = node(4 * ((view * canvas.height + y) * canvas.width + x), view)
   if (event.type === 'click') emit('pick', i)
-  else canvas.title = i < 0 ? '' : props.ids[i] + ' · ' + (typeof props.values[i] === 'string' ? props.values[i] : props.values[i]?.toPrecision(5) ?? '缺失')
-    + (props.degree[i] ? ' · 已入选' : ' · 未入选')
+  else canvas.title = i < 0 ? '' : props.ids[i] + ' · ' + (typeof props.values[i] === 'string' ? props.values[i] : props.values[i]?.toPrecision(5) ?? (props.english ? 'Missing' : '缺失'))
+    + (props.english ? (props.degree[i] ? ' · Selected' : ' · Outside set') : (props.degree[i] ? ' · 已入选' : ' · 未入选'))
 }
 
 onMounted(() => {
@@ -74,7 +75,7 @@ watch(() => [props.values, props.degree, props.active], draw)
 <template>
   <div class="surface" ref="plots">
     <div v-for="(label, view) in labels" :key="label">
-      <canvas :width="mask.width" :height="mask.height / 4" role="img" :aria-label="label + '注释分布'"
+      <canvas :width="mask.width" :height="mask.height / 4" role="img" :aria-label="label + (english ? ' surface map' : '注释分布')"
         @click="point($event, view)" @pointermove="point($event, view)" />
       {{ label }}
     </div>

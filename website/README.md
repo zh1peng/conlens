@@ -1,8 +1,8 @@
 # ConLens documentation
 
-The VitePress source lives in this directory. Chinese is the root locale; the
-English locale is scaffolded under `en/` and will be expanded after the Chinese
-workflows are finalized.
+The VitePress source lives in this directory. English is the default language.
+Chinese pages use the same paths under `zh/`. The build redirects previous `/en/`
+links to their English counterparts.
 
 ```bash
 cd ..

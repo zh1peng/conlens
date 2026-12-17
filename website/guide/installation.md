@@ -1,8 +1,8 @@
-# 安装 ConLens
+# Install ConLens
 
-ConLens 需要 Python 3.10 或更高版本。教程使用仓库中的 `examples` 脚本，按以下步骤安装即可同时获得示例代码。
+Use Python 3.10 or later. Cloning the repository also gives you the scripts used throughout these tutorials.
 
-## 创建虚拟环境
+## Create a virtual environment
 
 ```bash
 git clone https://github.com/zh1peng/conlens.git
@@ -10,34 +10,34 @@ cd conlens
 python -m venv .venv
 ```
 
-在 Windows PowerShell 中激活环境。
+Activate it in Windows PowerShell.
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-在 macOS 或 Linux 中使用以下命令。
+On macOS or Linux, run the following command instead.
 
 ```bash
 source .venv/bin/activate
 ```
 
-## 安装并检查版本
+## Install and verify the package
 
-在仓库根目录运行以下命令。第二条命令会输出已安装的 ConLens 版本号。
+Run both commands from the repository root. The second prints the installed version.
 
 ```bash
 python -m pip install .
 python -c "import conlens; print(conlens.__version__)"
 ```
 
-如果提示找不到 `conlens`，请确认虚拟环境已激活，并用 `python -m pip show conlens` 检查安装位置。
+If Python cannot import `conlens`, check that the environment is active and run `python -m pip show conlens` to locate the installation.
 
-安装完成后，可以[用模拟数据完成首次分析](/guide/quick-start)。
+You’re ready to [run a complete analysis on simulated data](/guide/quick-start).
 
-## 可选依赖
+## Optional plotting tools
 
-常规绘图只需随 ConLens 安装的 Matplotlib。使用 Nilearn 接口时，再安装相应依赖。
+ConLens includes Matplotlib as a dependency. Install the following extra if you plan to use the Nilearn interface.
 
 ```bash
 python -m pip install ".[nilearn]"

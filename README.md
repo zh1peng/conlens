@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://zh1peng.github.io/conlens/">中文文档</a> ·
-  <a href="https://zh1peng.github.io/conlens/en/">English</a> ·
+  <a href="https://zh1peng.github.io/conlens/">English documentation</a> ·
+  <a href="https://zh1peng.github.io/conlens/zh/">中文文档</a> ·
   <a href="https://github.com/zh1peng/conlens">GitHub</a>
 </p>
 
@@ -52,7 +52,7 @@ for the shared executable source and actual output.
 
 For a continuous contrast, the ranked edge statistic is partial correlation. For a group
 contrast, it is model-adjusted Hedges' g using the full model residual standard deviation.
-See the [Chinese tutorial](https://zh1peng.github.io/conlens/tutorials/design-and-contrasts)
+See the [design and contrasts tutorial](https://zh1peng.github.io/conlens/tutorials/design-and-contrasts)
 for formulas, multi-group examples, permutation details, bootstrap stability, and figures.
 
 ## Development

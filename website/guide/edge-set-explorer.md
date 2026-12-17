@@ -7,31 +7,30 @@ pageClass: conlens-workflow conlens-explorer
 import EdgeSetExplorer from '../.vitepress/theme/EdgeSetExplorer.vue'
 </script>
 
-# 边集合浏览器
+# Edge set explorer
 
-<EdgeSetExplorer />
+<EdgeSetExplorer english />
 
-::: details 注释资源与数据来源
+::: details Map collections and sources
 
-[conlens-resources](https://github.com/zh1peng/conlens-resources) 的预发布快照包含 12 组注释，共 74 项，适用于 DK 68 和 Schaefer 100、200、300 分区。Yeo 7 网络标签来自三种 Schaefer 分区的节点表。
+This preview uses a prerelease snapshot of [conlens-resources](https://github.com/zh1peng/conlens-resources). The 12 collections provide 74 annotations for DK 68 and Schaefer 100, 200 and 300. The Schaefer node tables also supply the Yeo seven-network labels.
 
-| 资源 ID | 列数 | 注释内容 |
+| Resource ID | Maps | Measurements |
 | --- | ---: | --- |
-| `pet/receptor-react` | 19 | 受体与转运体相对丰度，研究图分别缩放至 0–1 后加权汇总 |
-| `pet/receptor-hansen` | 19 | 同一组受体与转运体，研究图及汇总结果分别做 z 标准化 |
-| `pet/synaptic-density` | 1 | 突触密度相关的 SV2A |
-| `pet/neuroimmune` | 1 | 神经免疫相关的 TSPO |
-| `pet/epigenetic` | 1 | 表观遗传相关的 HDAC |
-| `gradients/functional-connectivity` | 10 | 功能连接梯度第 1–10 分量 |
-| `microstructure/hcp-s1200` | 2 | 皮层厚度、T1w/T2w 比值 |
-| `electrophysiology/hcp-meg` | 7 | 6 个频段的 MEG 功率及内在时间尺度 |
-| `transcriptomics/gene-expression-pc1` | 1 | 基因表达第一主成分 |
-| `physiology/cerebral-metabolism` | 6 | 来自不同研究的脑血流量、血容量、氧代谢和葡萄糖代谢 |
-| `development/cortical-expansion` | 6 | 发育与演化扩张、皮层面积缩放 |
-| `hierarchy/sensory-association-axis` | 1 | 感觉皮层到联合皮层的层级轴 |
+| `pet/receptor-react` | 19 | Receptors and transporters. Each study map is scaled to 0–1 before sample-size weighting. |
+| `pet/receptor-hansen` | 19 | The same targets, standardized within each study and again after pooling |
+| `pet/synaptic-density` | 1 | SV2A binding, a marker of synaptic density |
+| `pet/neuroimmune` | 1 | TSPO tracer uptake |
+| `pet/epigenetic` | 1 | Class I HDAC binding |
+| `gradients/functional-connectivity` | 10 | Functional connectivity gradients 1–10 |
+| `microstructure/hcp-s1200` | 2 | Cortical thickness and T1w/T2w ratio |
+| `electrophysiology/hcp-meg` | 7 | MEG power in six frequency bands and intrinsic timescale |
+| `transcriptomics/gene-expression-pc1` | 1 | First principal component of gene expression |
+| `physiology/cerebral-metabolism` | 6 | Cerebral blood flow and volume, oxygen metabolism and glucose metabolism |
+| `development/cortical-expansion` | 6 | Developmental and evolutionary expansion and areal scaling |
+| `hierarchy/sensory-association-axis` | 1 | Position along the sensory–association axis |
 
-Hill 的 `hill_devexp` 和 `hill_evoexp` 仅覆盖右半球。按值或差值筛选时，只对右半球有数据的脑区或脑区对计算比例。多项比较使用其余 4 列，不补齐左半球。
+The two Hill maps cover the right hemisphere only. Single-map rules rank only eligible right-hemisphere regions or pairs. Profile comparisons use the four complete maps without imputing left-hemisphere values.
 
-皮层图基于 fsaverage 10k 表面，网络节点位于各脑区在皮层表面上的平均坐标。使用或分发前请核对原始研究的引用和许可。
-
+The cortical views use the fsaverage 10k surface. Network nodes sit at the mean surface coordinates of each region. Check the original studies for citation and redistribution terms before reusing the data.
 :::

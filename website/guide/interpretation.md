@@ -1,32 +1,32 @@
-# 解读与报告结果
+# Interpret and report findings
 
-以[模拟数据](/guide/quick-start)中的网络 A 为例。组间对比和年龄对比检验的是同一组连接，排序依据却不同。报告时需要同时说明按什么排序、集合偏向哪一端，以及检验结果。
+In the [simulated example](/guide/quick-start), the group and age contrasts test the same six connections in network A. The ranking changes with the contrast. Report what determined the ranking, which end the set favored and how strong the evidence was.
 
-## 如何描述富集方向
+## Explain the direction
 
-先看对比定义中的 `positive_direction`。如果组间对比取“患者组减去对照组”，正 ES 表示该集合的连接相对集中在患者组连接更强的一端。如果把对比改为“对照组减去患者组”，正方向的含义也随之改变。
+Start with `positive_direction` in the contrast definition. For patients minus controls, a positive ES places the set toward the end where connectivity is stronger in patients. Reversing the contrast changes the meaning of a positive result.
 
-ES 取决于集合内外连接的相对位置。即使某个集合的 ES 为正，其中仍可能有负向效应。集合外的信号发生变化时，集合内的效应即使完全不变，ES 和 P 值也可能改变。因此，不能从富集结果推断集合内的平均效应大小，或判断每一条边是否显著。
+ES reflects relative positions across the entire ranking. A positively enriched set can contain negative effects. Changes outside the set can alter ES and p even when all member effects stay fixed. Enrichment alone cannot establish the mean effect in the set or significance for individual connections.
 
-## 结果段落示例
+## Example results paragraph
 
-以下数字来自模拟数据，显著性阈值设为校正后 P ≤ 0.05。
+The simulation uses an adjusted significance threshold of 0.05.
 
-> 调整年龄后，按组间差异（患者组减去对照组）从大到小排列全部连接。网络 A 内部的连接在排序前端显著富集（ES = 1.00，NES = 1.86，置换 P = 0.0052，BH 校正后 P = 0.031）。该集合的 6 条连接均位于排序前 6 位，构成了这次富集的 leading edge。
+> After adjusting for age, we ranked all connections by the patient–control difference in descending order. Connections within network A were enriched at the top of the ranking (ES = 1.00, NES = 1.86, permutation p = 0.0052, BH-adjusted p = 0.031). All six connections occupied the first six ranks and formed the leading edge.
 >
-> 调整组别后，网络 A 内部的连接在年龄关联排序中偏向负相关一端（ES = −0.59，NES = −1.26），富集未达到显著性阈值（置换 P = 0.204，BH 校正后 P = 0.245）。
+> After adjusting for group, connections within network A tended toward the negative end of the age association ranking (ES = −0.59, NES = −1.26). The enrichment did not reach significance (permutation p = 0.204, BH-adjusted p = 0.245).
 
-第二项结果说明本次分析没有提供足够的富集证据。它仍然允许个别连接与年龄相关。对于[未参加检验的集合](/guide/results)，应单独说明过滤原因，或注明只计算了描述性结果。
+The age result leaves open the possibility of associations at individual connections. For [sets without a test](/guide/results), give the reason for filtering or state that the analysis was descriptive.
 
-## 方法部分需要交代什么
+## What to include in the methods
 
-- **数据与集合**。报告样本量、纳入与排除标准、图谱、候选边范围和边集合的定义。保存去标识化的受试者顺序和节点顺序，便于复核。
-- **模型与排序**。说明协变量、中心化方式、对比权重和正方向。写明逐边统计量，例如偏相关系数或经模型调整的 Hedges’ g。
-- **富集与置换**。记录评分模式、权重、集合大小限制、置换方法、分组、置换次数和随机种子。
-- **多重比较**。列明一起做 BH 校正的对比与集合。若比较了多种模型或阈值，应说明哪些分析分别校正，哪些一起校正。
+- **Participants and sets.** Give sample size, eligibility criteria, atlas, eligible edges and set definitions. Retain de-identified participant and node orders.
+- **Model and ranking.** Specify covariates, centering, contrast weights and positive direction. Name the edge statistic, such as partial correlation or model-adjusted Hedges’ g.
+- **Enrichment and permutations.** Record score type, weighting, size limits, permutation scheme, blocks, draw count and seed.
+- **Multiple comparisons.** List the contrasts and sets in each BH family. Explain how you handled multiple models or thresholds.
 
-## 解释稳定性和脑区注释
+## Stability and biological interpretation
 
-[重抽样频率](/tutorials/stability)描述在当前样本中反复抽取受试者、重跑分析时，集合或连接出现的频率。它还受每次分析的置换次数影响，不能直接当作新队列中的复现概率。
+[Resampling frequencies](/tutorials/stability) describe how often a result recurs when participants are drawn repeatedly from the current sample. They depend in part on permutations per fit. They cannot estimate the probability of replication in a new cohort directly.
 
-如果根据 [PET 脑区注释](/tutorials/map-based-edge-sets)定义集合，可以报告“D1 受体注释值较高的脑区之间的连接出现富集”。这一结果本身不足以说明 D1 受体导致了连接变化。不同受体对应的集合可能共享连接，解释多个阳性结果时也要考虑这种重叠。
+For sets defined from [PET maps](/tutorials/map-based-edge-sets), you might report enrichment among regions with high D1 receptor binding. The association alone cannot establish that D1 receptors caused a change in connectivity. Consider shared edges when interpreting several positive receptor findings.
