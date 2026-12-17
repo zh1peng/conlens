@@ -90,6 +90,10 @@
   text-wrap: balance;
 }
 
+.conlens-explorer .vp-doc h1 {
+  font-size: 2rem;
+}
+
 .vp-doc .conlens-doc-logo + h1 {
   max-width: none;
   text-align: center;

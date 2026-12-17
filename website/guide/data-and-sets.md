@@ -61,6 +61,8 @@ edges = matrix_to_edges(connectomes.mean(axis=0), node_labels)
 
 用节点表中的 `network` 列建立脑区与网络的对应关系，再按两端所属的网络对连接分组。
 
+在 [Yeo 7 网络浏览器](/guide/edge-set-explorer?mode=yeo)中选择 Schaefer 分区。两次选择同一网络可查看网络内部的连接，选择不同网络可查看二者之间的连接。展开 Python 代码即可获取对应的节点表和边集合。
+
 ```python
 from conlens import make_network_pair_sets
 

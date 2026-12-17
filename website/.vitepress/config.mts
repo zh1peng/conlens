@@ -5,7 +5,7 @@ const siteUrl = 'https://zh1peng.github.io/conlens/'
 
 export default defineConfig({
   base: '/conlens/',
-  srcExclude: ['README.md', 'guide/validation.md', 'generated/calibration-results.md'],
+  srcExclude: ['README.md', 'guide/validation.md', 'generated/calibration-results.md', 'public/maps-v1/**'],
   cleanUrls: true,
   lastUpdated: true,
   appearance: true,
@@ -35,6 +35,7 @@ export default defineConfig({
           { text: '分析流程', link: '/guide/introduction' },
           { text: '快速入门', link: '/guide/quick-start' },
           { text: '数据准备', link: '/guide/data-and-sets' },
+          { text: '边集合', link: '/guide/edge-set-explorer' },
           { text: '可视化', link: '/tutorials/visualization' },
           { text: '解读结果', link: '/guide/interpretation' },
           { text: 'API', link: '/reference/api' },
@@ -54,6 +55,7 @@ export default defineConfig({
             items: [
               { text: '准备数据与边集合', link: '/guide/data-and-sets' },
               { text: '按脑区注释定义边集合', link: '/tutorials/map-based-edge-sets' },
+              { text: '边集合浏览器', link: '/guide/edge-set-explorer' },
               { text: '设计矩阵与统计对比', link: '/tutorials/design-and-contrasts' },
               { text: '置换与零模型', link: '/guide/inference' },
             ],

@@ -53,7 +53,7 @@ ConLens 是一个用于脑连接组分析的 Python 软件包。它采用 LENS �
 | 外部模型的观测结果和置换结果 | [按边 ID 导入置换统计量](/tutorials/external-effects)，检验集合富集 |
 | 只有一张完整的逐边统计量表 | [计算描述性富集分数并查看连接](/tutorials/edge-statistics) |
 
-除了按网络分组，还可以根据 [PET 受体分布等脑区注释](/tutorials/map-based-edge-sets)定义边集合。无论如何分组，排序时都要保留全部有效边，避免事先按逐边 P 值筛选。
+在[边集合浏览器](/guide/edge-set-explorer)中，可以按[脑区注释](/tutorials/map-based-edge-sets)或 [Yeo 7 网络](/guide/edge-set-explorer?mode=yeo)选择连接，查看皮层分布和连接网络，并复制生成边集合的 Python 代码。无论如何分组，排序时都要保留全部有效边，避免事先按逐边 P 值筛选。
 
 ## 分析完成后
 
