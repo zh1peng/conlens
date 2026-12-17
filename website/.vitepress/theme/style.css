@@ -147,8 +147,12 @@
 
 .conlens-home .content-container,
 .conlens-workflow .content-container {
-  max-width: 980px;
+  max-width: 920px;
   container-type: inline-size;
+}
+
+.conlens-home .content-container {
+  max-width: 840px;
 }
 
 .conlens-home .VPDoc {
@@ -207,11 +211,8 @@
 }
 
 .workflow-overview figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  margin-top: 10px;
+  margin: 8px 0 24px;
+  text-align: center;
   color: var(--vp-c-text-2);
   font-size: 14px;
 }
@@ -223,23 +224,29 @@
   gap: 0 24px;
 }
 
-.workflow-stages h2 {
-  grid-row: 1;
-  margin-top: 24px;
-  border: 0;
-  padding-top: 0;
-  font-size: 17px;
-  letter-spacing: 0;
+.workflow-stages p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
-.workflow-stages p {
-  margin: 8px 0 0;
+.workflow-stages a {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.workflow-stages a:hover {
+  text-decoration: underline;
 }
 
 @container (max-width: 730px) {
   .workflow-stages,
   .workflow-inputs {
-    display: block;
+    grid-template-columns: 1fr;
+    row-gap: 16px;
   }
 }
 

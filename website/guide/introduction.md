@@ -11,7 +11,7 @@ import WorkflowPanel from '../.vitepress/theme/WorkflowPanel.vue'
 
 假设一项研究记录了每位受试者的脑连接矩阵和症状评分。调整年龄和性别后，与症状评分正相关的连接是否集中在默认模式网络内？如果存在富集，哪些脑区之间的连接贡献最大？
 
-[论文图 1](/#workflow) 展示了 Leading Edge Networks（LENS）方法的完整流程。左栏列出[输入数据](#inputs)，中栏展示[逐边建模](#effects)和[残差置换](#permutation)，右栏依次展示[富集评分](#enrichment)、[显著性检验](#significance)和[连接定位](#leading-edge)。
+[分析流程图](/#workflow) 展示了 Leading Edge Networks（LENS）方法的三个阶段。左栏列出[输入数据](#inputs)，中栏展示[逐边建模](#effects)和[残差置换](#permutation)，右栏依次展示[富集评分](#enrichment)、[显著性检验](#significance)和[连接定位](#leading-edge)。
 
 ## A–C　准备输入数据 {#inputs}
 

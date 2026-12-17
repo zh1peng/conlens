@@ -18,7 +18,13 @@ defineProps<{ panel: keyof typeof panels; alt: string }>()
 <template>
   <div class="workflow-panel">
     <div class="panel-image">
-      <svg :viewBox="panels[panel]" role="img" :aria-label="alt">
+      <svg
+        :viewBox="panels[panel]"
+        :width="['A', 'B', 'C'].includes(panel) ? 252 : 440"
+        style="max-width: 100%"
+        role="img"
+        :aria-label="alt"
+      >
         <image :href="withBase('/figures/lens-workflow.png')" width="5197" height="2980" />
       </svg>
     </div>
@@ -30,11 +36,14 @@ defineProps<{ panel: keyof typeof panels; alt: string }>()
 .workflow-panel {
   display: grid;
   align-items: center;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: minmax(0, 1fr) 1.1fr;
   gap: 2rem;
 }
 
 .panel-image {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
   overflow: hidden;
   background: white;
   border-radius: 8px;
@@ -42,7 +51,6 @@ defineProps<{ panel: keyof typeof panels; alt: string }>()
 
 svg {
   display: block;
-  width: 100%;
 }
 
 .workflow-inputs .workflow-panel {
@@ -50,8 +58,6 @@ svg {
 }
 
 .workflow-inputs .panel-image {
-  max-width: 320px;
-  margin: 0 auto;
   padding: 6px;
   aspect-ratio: 1.14;
 }
